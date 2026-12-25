@@ -658,7 +658,7 @@ namespace ParkingLotTool.Tools
         public int PlannedBayDecals { get; set; }
         public int AttachedNets { get; set; }
         public int AttachedObjects { get; set; }
-        /** Versuch mit eigener Lot-Besitzerflaeche (Shift+P), Standard aus. */
+        /** Eigene Lot-Besitzerflaeche; seit SUP-37 immer an (Feld bleibt fuers Berichtsformat). */
         public bool LotAreaOwner { get; set; }
         public string OwnerPrefabName { get; set; }
         public string GroupNote { get; set; }

@@ -601,9 +601,9 @@ namespace ParkingLotTool.Tools
         {
             if (prefab == Entity.Null || !EntityManager.Exists(prefab))
                 return false;
-            // Shift+P kann den Lot-Besitzer fuer einen Diagnosebau abschalten.
-            // Dann verweist die fachliche Wurzel auf ein fremdes Surface-
-            // Prefab. Daran darf die Wirtschaft unter keinen Umstaenden
+            // Bis 1.1.4 konnte Shift+P den Lot-Besitzer abschalten (SUP-37);
+            // solche Altbauten verweisen mit der fachlichen Wurzel auf ein
+            // fremdes Surface-Prefab. Daran darf die Wirtschaft unter keinen Umstaenden
             // ServiceObjectData anbringen und damit alle Surface-Instanzen
             // des Spiels veraendern.
             if (!_prefabSystem.TryGetPrefab<PrefabBase>(prefab, out var lotPrefab)

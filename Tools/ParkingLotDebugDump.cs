@@ -649,7 +649,7 @@ namespace ParkingLotTool.Tools
                 PlannedBayDecals = _objectRecords.Count,
                 AttachedNets = _appliedNetCount,
                 AttachedObjects = _appliedObjectCount,
-                LotAreaOwner = UseLotAreaOwner,
+                LotAreaOwner = true,
                 OwnerPrefabName = OwnerPrefabDisplayName(),
                 GroupNote = "Zaehler -1 heisst: der jeweilige Puffer fehlt am "
                     + "Besitzer. SubNet und SubObject MUESSEN vorhanden sein - ihre "

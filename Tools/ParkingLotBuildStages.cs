@@ -184,6 +184,9 @@ namespace ParkingLotTool.Tools
                         BauwunschEnde("ohne Aenderung beendet");
                         return true;
                     }
+                    // Ohne eigenes Lot-Prefab entstuende ein Parkplatz ohne
+                    // Wirtschaft und ohne Plaetze (SUP-37). Vor jedem Abriss.
+                    if (LotPrefabSperrt()) return false;
                     if (IsEditing)
                     {
                         // Im Log vom 24.09. wurden zweimal je 54 Wegteile

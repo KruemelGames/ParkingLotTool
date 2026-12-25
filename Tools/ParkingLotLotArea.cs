@@ -12,7 +12,10 @@ using UnityEngine;
 namespace ParkingLotTool.Tools
 {
     /**
-     * VERSUCH, standardmaessig AUS - einzuschalten mit Shift+P.
+     * DIE EIGENE LOT-FLAECHE ALS BESITZER - immer an, ohne Schalter.
+     * (Bis 1.1.4 schaltete Shift+P sie fuer jeden folgenden Bau ab; ein
+     * Fehlgriff neben Strg+Shift+P baute dann Parkplaetze ohne Wirtschaft
+     * und ohne Plaetze - SUP-37. Seit 2026-11-11 entfernt.)
      *
      * Der Parkplatz laesst sich bisher nur auf den Decals anklicken. Ursache
      * gemessen: `DefaultToolSystem` gibt dem Strahl `AreaTypeMask.Lots` und
@@ -38,10 +41,9 @@ namespace ParkingLotTool.Tools
      *                           bleiben sichtbar, damit die Auswahl etwas
      *                           anzeigt.
      *
-     * OFFEN und genau der Grund fuer den Schalter: ob CS2 mit einer
-     * Lot-Flaeche ohne zugehoeriges Gebaeude auf Dauer klarkommt, und ob ein
-     * moddefiniertes Prefab im Spielstand Aerger macht, wenn der Mod fehlt.
-     * Deshalb erst in einem Wegwerf-Spielstand ausprobieren.
+     * Damals offen war, ob CS2 mit einer Lot-Flaeche ohne zugehoeriges
+     * Gebaeude auf Dauer klarkommt; der Speichern-Test vom 2026-08-11 hat
+     * es bestaetigt (siehe unten).
      */
     public sealed partial class ParkingLotToolSystem
     {
@@ -52,38 +54,34 @@ namespace ParkingLotTool.Tools
         private bool _lotOwnerPrefabFailed;
 
         /**
-         * STANDARD AN, seit der Speichern-Test bestanden ist (2026-08-11).
-         *
-         * Gemessen an der Bauteilliste NACH dem Neuladen: das angewaehlte
-         * Objekt ist "PLT Parkplatzflaeche" [LotPrefab], es traegt
+         * Gemessen am 2026-08-11 an der Bauteilliste NACH dem Neuladen: das
+         * angewaehlte Objekt ist "PLT Parkplatzflaeche" [LotPrefab], es traegt
          * `UI.CustomName`, und daran haengen weiterhin 24 Flaechen, 50
          * Wegteile und 337 Objekte. Im Log der Ladesitzung kein
          * `Unknown prefab ID`, kein `Duplicate prefab ID`, keine Ausnahme.
          *
-         * Shift+P bleibt als AUSschalter, falls sich doch noch etwas zeigt.
+         * Ist das Prefab noch nicht bereit, wartet der Bau; ist es
+         * fehlgeschlagen, baut er nicht. Ein stiller Rueckfall auf eine
+         * Belagflaeche als Wurzel ist ausgeschlossen (SUP-37).
          */
-        internal bool UseLotAreaOwner { get; private set; } = true;
-
-        internal void ToggleLotAreaOwner()
+        private bool LotPrefabSperrt()
         {
-            UseLotAreaOwner = !UseLotAreaOwner;
-            _lastPreviewSig = long.MinValue;
-            var state = UseLotAreaOwner ? "AN" : "AUS";
-            // Die erste Fassung sagte nur "Gilt ab dem naechsten Bau", und
-            // genau daran ging der erste Testlauf vorbei: umgeschaltet wurde
-            // NACH dem Bauen, geprueft am schon stehenden Parkplatz. Deshalb
-            // steht jetzt ausdruecklich da, was als naechstes zu tun ist.
-            Mod.log.Info($"PLT-Versuch 'Lot-Fläche als Besitzer': {state}. "
-                + "Wirkt NUR auf den nächsten neu gebauten Parkplatz - jetzt "
-                + "Polygon ziehen und Enter. Schon stehende Parkplätze ändern "
-                + "sich dadurch nicht.");
-            _debugTooltipSystem?.Show(T(UseLotAreaOwner ? "lotArea.anNaechsterParkplatz" : "lotArea.ausNaechsterParkplatz"));
-            if (!UseLotAreaOwner) return;
-            var missing = LotOwnerPrefabState(_lotOwnerPrefab);
-            if (missing != null)
-                Mod.log.Warn($"PLT: '{LotOwnerPrefabName}' ist noch nicht "
-                    + $"benutzbar ({missing}). Der nächste Bau fällt auf eine "
-                    + "Fläche als Besitzer zurück.");
+            if (TryResolveLotOwnerPrefab(out _)) return false;
+            var grund = _lotOwnerPrefabFailed ? "Anlegen fehlgeschlagen"
+                : LotOwnerPrefabState(_lotOwnerPrefab) ?? "noch nicht angelegt";
+            if (_lotOwnerPrefabFailed)
+            {
+                _buildRequestedWhenReady = false;
+                _uiSystem?.SetStatus(T("buildStages.nothingBuiltLotPrefabFailed"));
+                Mod.log.Warn($"PLT: Bau gestoppt, '{LotOwnerPrefabName}' ist nicht benutzbar "
+                    + $"({grund}). Nichts gebaut, nichts abgerissen.");
+            }
+            else
+            {
+                BauwunschWartet("Lot-Prefab nicht bereit: " + grund);
+                _uiSystem?.SetStatus(T("buildStages.preparingLotPrefab"));
+            }
+            return true;
         }
 
         /**
@@ -340,7 +338,6 @@ namespace ParkingLotTool.Tools
         private int CreateLotOwnerDefinition(ref TerrainHeightData heightData)
         {
             if (_bauarbeiter && _lotOwner != Entity.Null) return 0;
-            if (!UseLotAreaOwner) return 0;
             if (_points.Count < 3) return 0;
             if (!TryResolveLotOwnerPrefab(out var prefab)) return 0;
 

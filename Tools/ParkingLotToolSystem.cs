@@ -238,10 +238,8 @@ namespace ParkingLotTool.Tools
             // Ohne diese Zeile war nach einem Testlauf nicht zu sehen, ob der
             // Versuch ueberhaupt lief - im Log stand dazu gar nichts, und der
             // Abzug meldete hinterher nur das Ergebnis.
-            Mod.log.Info("  Lot-Fläche als Besitzer: "
-                + (UseLotAreaOwner ? "AN (Standard)" : "AUS")
-                + " - nur damit ist der ganze Parkplatz anklickbar statt nur "
-                + "die Buchten. Shift+P schaltet es ab.");
+            Mod.log.Info("  Lot-Fläche als Besitzer: immer an - nur damit ist "
+                + "der ganze Parkplatz anklickbar und eine Parkanlage.");
         }
 
         [Preserve]
@@ -2017,7 +2015,6 @@ namespace ParkingLotTool.Tools
             // auf eine Flaeche zurueck, und die Zeile darf das nicht
             // verschweigen.
             var ownerPrefab = OwnerPrefabDisplayName() ?? "unbekannt";
-            var expected = UseLotAreaOwner ? "AN" : "AUS";
             /*
              * DIE ZONING-FLAECHE GEHOERT IN DIESE ZEILE.
              *
@@ -2091,7 +2088,7 @@ namespace ParkingLotTool.Tools
                     strasseAn ? " (Zwischenfläche abgeschaltet)"
                              : " (beide Flächenschalter aus)")
                 + $". Besitzer ist \"{ownerPrefab}\" "
-                + $"(Versuch {expected}). "
+                + "(Soll: " + LotOwnerPrefabName + "). "
                 + (ownerPrefab == LotOwnerPrefabName
                     ? "Ganzer Umriss anklickbar."
                     : "Nur die Buchten sind anklickbar."));
@@ -2313,7 +2310,6 @@ namespace ParkingLotTool.Tools
             ToggleTool,
             DebugDump,
             Inspect,
-            ToggleLotAreaOwner,
         }
 
         private ToolSystem _toolSystem;
@@ -2445,11 +2441,6 @@ namespace ParkingLotTool.Tools
             var alt = keyboard.leftAltKey.isPressed || keyboard.rightAltKey.isPressed;
 
             var shortcut = ClassifyPShortcut(control, shift, alt);
-            if (shortcut == PShortcut.ToggleLotAreaOwner)
-            {
-                _parkingLotTool.ToggleLotAreaOwner();
-                return;
-            }
             if (shortcut == PShortcut.Inspect)
             {
                 _parkingLotTool.WriteSelectionInspection();
@@ -2464,7 +2455,7 @@ namespace ParkingLotTool.Tools
                 return;
             }
 
-            // P allein sowie Strg+Shift+P und Alt+Shift+P gehoeren anderen
+            // P allein, Shift+P, Strg+Shift+P und Alt+Shift+P gehoeren anderen
             // Bedienkontexten und werden bewusst nicht ausgewertet.
             if (shortcut != PShortcut.ToggleTool) return;
 
@@ -2503,10 +2494,9 @@ namespace ParkingLotTool.Tools
             if (alt && !control && !shift) return PShortcut.DebugDump;
             // Strg+Alt+P schreibt auf, woraus ein angewaehltes Objekt besteht.
             if (control && alt && !shift) return PShortcut.Inspect;
-            // Shift+P schaltet den Versuch mit eigener Lot-Besitzerflaeche um.
-            // Strg+Shift+P und Alt+Shift+P bleiben frei, die gehoeren anderen
-            // Bedienkontexten.
-            if (shift && !control && !alt) return PShortcut.ToggleLotAreaOwner;
+            // Shift+P ist RAUS (SUP-37, 2026-11-11): es schaltete die eigene
+            // Lot-Flaeche global ab, direkt neben der Standardtaste
+            // Strg+Shift+P. Shift+P, Strg+Shift+P und Alt+Shift+P bleiben frei.
             return PShortcut.None;
         }
     }
