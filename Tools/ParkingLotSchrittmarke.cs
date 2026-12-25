@@ -20,8 +20,8 @@ namespace ParkingLotTool.Tools
      * also genau die, die sagen, was die Mod gerade tat.
      *
      * DESHALB DIESE SPUR. Sie haelt die letzten Schritte im Speicher und
-     * schreibt bei jedem neuen Schritt die ganze Liste neu - mit
-     * `Flush(true)`, das erzwingt das Durchschreiben bis auf die Platte. Nach
+     * schreibt bei jedem neuen Schritt die ganze Liste neu und uebergibt sie
+     * sofort dem Betriebssystem (siehe Schreibe(), warum das reicht). Nach
      * einem Absturz steht in der Datei als letzte Zeile der Schritt, in dem es
      * passiert ist.
      *
@@ -116,7 +116,7 @@ namespace ParkingLotTool.Tools
                     var bytes = Encoding.UTF8.GetBytes(DateTime.Now.ToString("HH:mm:ss.fff")
                         + "  " + text + Environment.NewLine);
                     strom.Write(bytes, 0, bytes.Length);
-                    strom.Flush(true);
+                    strom.Flush(); // nur bis in den OS-Puffer, siehe Schreibe()
                 }
             }
             catch (Exception ex)
@@ -188,7 +188,7 @@ namespace ParkingLotTool.Tools
                     FileAccess.Write, FileShare.ReadWrite);
                 var bytes = new UTF8Encoding(false).GetBytes(text);
                 strom.Write(bytes, 0, bytes.Length);
-                strom.Flush(true);
+                strom.Flush(); // nur bis in den OS-Puffer, siehe Schreibe()
             }
             catch (Exception ausnahme)
             {
@@ -224,9 +224,15 @@ namespace ParkingLotTool.Tools
         /**
          * Schreibt die ganze Liste neu und erzwingt das Durchschreiben.
          *
-         * `Flush(true)` geht bis auf die Platte, nicht nur in den
-         * Betriebssystem-Puffer. Genau darum geht es hier: was gepuffert
-         * bleibt, ist nach einem nativen Absturz weg.
+         * `Flush()` (ohne `true`) uebergibt die Bytes an das Betriebssystem.
+         * Das reicht fuer einen Absturz des SPIELS: der OS-Dateipuffer gehoert
+         * nicht zum Prozess und landet auch nach einem nativen Absturz auf der
+         * Platte. Verloren waere er nur bei Stromausfall oder Bluescreen.
+         *
+         * `Flush(true)` erzwang dagegen ein fsync auf dem Hauptthread - je
+         * Schritt und alle 10 s fuer den Herzschlag. Auf HDDs oder unter
+         * Virenscannern kostet das spuerbare Millisekunden (Mikroruckler),
+         * ohne fuer den eigentlichen Zweck etwas zu gewinnen.
          */
         private static void Schreibe()
         {
@@ -246,7 +252,7 @@ namespace ParkingLotTool.Tools
                 FileAccess.Write, FileShare.ReadWrite);
             var bytes = new UTF8Encoding(false).GetBytes(text.ToString());
             strom.Write(bytes, 0, bytes.Length);
-            strom.Flush(true);
+            strom.Flush(); // nur bis in den OS-Puffer, siehe Schreibe()
         }
     }
 }
