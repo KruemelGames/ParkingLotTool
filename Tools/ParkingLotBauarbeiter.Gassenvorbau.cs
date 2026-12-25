@@ -109,7 +109,8 @@ namespace ParkingLotTool.Tools
             {
                 var piece = layout.NetLine[i];
                 if (piece.Kind == "zoning" || piece.Kind == "entrance" && Zufahrtsarten.IstGasse(piece.Art)) continue;
-                foreach (var kurs in InnereNetzkurse(piece, breit, schmal))
+                foreach (var kurs in InnereNetzkurse(layout.NetLine, piece, breit, schmal,
+                    _areaPreviewSettings.Ai, _areaPreviewSettings.Cw))
                 {
                     if (kurs.Prefab == Entity.Null) continue;
                     var amEnde = false;

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Game;
+using Game.Net;
 using Game.Prefabs;
 using Unity.Collections;
 using Unity.Entities;
@@ -20,6 +21,9 @@ namespace ParkingLotTool.Tools
         private readonly Dictionary<Entity, (PrefabBase Prefab, int Bild)> _waechter = new();
         private bool _fehler;
         private readonly Dictionary<Entity, Entity> _quellen = new();
+        // Offener Klon -> verschlossener Zwilling; bereit erst mit Suchmaske 0.
+        private readonly Dictionary<Entity, Entity> _zwillinge = new();
+        private readonly Dictionary<Entity, Entity> _verschlossen = new();
 
         internal Entity QuelleFuer(Entity klon)
             => _quellen.TryGetValue(klon, out var quelle) ? quelle : Entity.Null;
@@ -63,6 +67,7 @@ namespace ParkingLotTool.Tools
                     Isoliere(klon);
                     Registriere(quelle, klon);
                     _angelegt.Add(quelle.name, (_prefabs.GetEntity(klon), UnityEngine.Time.frameCount));
+                    LegeZwillingAn(quelle, klon);
                 }
                 catch (Exception e)
                 {
@@ -72,6 +77,63 @@ namespace ParkingLotTool.Tools
                 }
             }
         }
+
+        /**
+         * DER VERSCHLOSSENE ZWILLING (BUG-38). Gleiche Fahrkette wie der
+         * offene Klon - Sektionen, Spuren und Fahrkosten werden geteilt,
+         * nicht noch einmal kopiert -, nur ohne Strassenanschluss am freien
+         * Ende. Die Suchmaske setzt `Verschliesse` nach NetInitialize.
+         * Der Name ist ab dem ersten Bau Spielstandformat.
+         */
+        private void LegeZwillingAn(PathwayPrefab quelle, PathwayPrefab offen)
+        {
+            var zwilling = ScriptableObject.CreateInstance<PathwayPrefab>();
+            zwilling.name = ParkingLotFahrregeln.Verschlussname(quelle.name);
+            for (var typ = offen.GetType(); typ != null && typ != typeof(PrefabBase); typ = typ.BaseType)
+                foreach (var feld in typ.GetFields(BindingFlags.Instance | BindingFlags.Public
+                    | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                    if (!feld.IsInitOnly && !feld.IsLiteral
+                        && (feld.IsPublic || feld.IsDefined(typeof(SerializeField), false)))
+                        feld.SetValue(zwilling, feld.GetValue(offen));
+            foreach (var komponente in offen.components)
+                if (ParkingLotFahrprefabKopie.Erben(komponente)) zwilling.AddComponentFrom(komponente);
+            ParkingLotFahrprefabKopie.Verstecke(zwilling);
+            if (!_prefabs.AddPrefab(zwilling))
+            {
+                UnityEngine.Object.Destroy(zwilling);
+                throw new InvalidOperationException("AddPrefab abgelehnt: " + zwilling.name);
+            }
+            Beobachte(quelle, zwilling);
+            _zwillinge[_prefabs.GetEntity(offen)] = _prefabs.GetEntity(zwilling);
+        }
+
+        /** Nach NetInitialize, in jedem Zyklus: NetInitialize setzt die Maske neu. */
+        internal void Verschliesse()
+        {
+            foreach (var paar in _zwillinge)
+            {
+                var zwilling = paar.Value;
+                if (!EntityManager.Exists(zwilling) || !EntityManager.HasComponent<LocalConnectData>(zwilling))
+                    continue;
+                var daten = EntityManager.GetComponentData<LocalConnectData>(zwilling);
+                // RequireDeadend kommt erst mit der fertigen Initialisierung.
+                if ((daten.m_Flags & LocalConnectFlags.RequireDeadend) == 0) continue;
+                if (daten.m_Layers != Layer.None)
+                {
+                    var vorher = daten.m_Layers;
+                    daten.m_Layers = Layer.None;
+                    EntityManager.SetComponentData(zwilling, daten);
+                    if (!_verschlossen.ContainsKey(paar.Key))
+                        Mod.log.Info($"PLT-Fahrprefab: '{_prefabs.GetPrefabName(zwilling)}' LocalConnect-Suchmaske "
+                            + $"{vorher} -> {Layer.None} (freie Enden haengen sich an keine Strasse).");
+                }
+                _verschlossen[paar.Key] = zwilling;
+            }
+        }
+
+        /** Der verschlossene Zwilling eines offenen Fahrwegklons, sobald seine Maske steht. */
+        internal bool TryVerschlossen(Entity offen, out Entity zwilling)
+            => _verschlossen.TryGetValue(offen, out zwilling);
 
         /** Auch fuer die bestehenden Road- und historischen Flat-Klone, VOR AddPrefab. */
         internal void Isoliere(NetGeometryPrefab netz)
@@ -179,6 +241,10 @@ namespace ParkingLotTool.Tools
     {
         [Preserve]
         protected override void OnUpdate()
-            => World.GetOrCreateSystemManaged<ParkingLotFahrprefabSystem>().PruefeListen();
+        {
+            var fahr = World.GetOrCreateSystemManaged<ParkingLotFahrprefabSystem>();
+            fahr.Verschliesse();
+            fahr.PruefeListen();
+        }
     }
 }

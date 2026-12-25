@@ -42,8 +42,13 @@ namespace ParkingLotTool.Tools
      *
      * Reine Fusswege nutzen den eigenen PLT-Klon. Dessen LocalConnect-
      * Suchmaske ist nach NetInitialize 0: sonst werden beim Nutzerfall vier
-     * freie Enden bis zur Stadtstrasse verlaengert. Die Auto-Prefabs bleiben
-     * Vanilla; Suchweite 0 allein wuerde den halben Breitenradius nicht sperren.
+     * freie Enden bis zur Stadtstrasse verlaengert. Suchweite 0 allein
+     * wuerde den halben Breitenradius nicht sperren.
+     *
+     * Fuer Autowege gilt seit BUG-38 (2026-11-11) dasselbe: ein freies Ende
+     * ohne eigene Zoning-Strasse in Reichweite traegt den verschlossenen
+     * Zwilling ("PLT Closed ..."). Offen bleiben nur Zufahrten und Enden
+     * an der eigenen Zoning-Strasse - die Regel steht in `Endverschluss`.
      */
     public sealed partial class ParkingLotToolSystem
     {
@@ -372,9 +377,12 @@ namespace ParkingLotTool.Tools
                 if (!_pathPrefabs.ContainsKey(DrivablePaths[i].Name)) complete = false;
             if (complete) return true;
 
+            // Ein Weg zaehlt erst mit seinem verschlossenen Zwilling (BUG-38):
+            // ohne ihn haengten sich freie Gassenenden wieder an fremde Strassen.
             var fahrprefabs = World.GetOrCreateSystemManaged<ParkingLotFahrprefabSystem>();
             foreach (var weg in DrivablePaths)
-                if (fahrprefabs.TryWeg(weg.Name, out var entity)) _pathPrefabs[weg.Name] = entity;
+                if (fahrprefabs.TryWeg(weg.Name, out var entity) && fahrprefabs.TryVerschlossen(entity, out _))
+                    _pathPrefabs[weg.Name] = entity;
 
             var missing = new List<string>();
             for (var i = 0; i < DrivablePaths.Length; i++)
@@ -398,6 +406,11 @@ namespace ParkingLotTool.Tools
             }
             return _pathPrefabs.Count > 0;
         }
+
+        /** Der verschlossene Zwilling eines Fahrwegs (BUG-38), sonst `Entity.Null`. */
+        private Entity Verschlossen(Entity offen)
+            => World.GetOrCreateSystemManaged<ParkingLotFahrprefabSystem>()
+                .TryVerschlossen(offen, out var zwilling) ? zwilling : Entity.Null;
 
         /** Loest ein Sonderprefab erst dann auf, wenn eine neue Zugangsart es braucht. */
         private bool TryResolvePathPrefab(string name, out Entity entity)

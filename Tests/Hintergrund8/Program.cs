@@ -88,8 +88,14 @@ var netz=Lies("Tools/ParkingLotNetBuilder.cs"); var rueck=Lies("Tools/ParkingLot
 Pruefe(erhalt.Contains("Netzerhalt.FindeKette(")&&zoning.Contains("FindeNetzerhalt(")
     &&erhalt.Contains("bool erhalten = stadt && FindeNetzerhalt("),"Zoning und Gassen nutzen denselben getesteten Kettenwaehler");
 Pruefe(erhalt.Contains("if (!_bauarbeiter) yield break")&&netz.Contains("_bauarbeiter && _erhalteneKursketten.ContainsKey((\"entrance-gasse\",index))"),"Gassenerhalt nur im Sync, normaler Edit baut weiter wie bisher");
-Pruefe(erhalt.Contains("InnereNetzkurse(piece,breit,schmal)")
-    &&Lies("Tools/ParkingLotNetDefinitions.cs").Contains("InnereNetzkurse(piece,Entity.Null,Entity.Null)")
+// Seit BUG-38 braucht die Zerlegung auch das Netz und die Belagbreiten
+// (Endverschluss). Vertrag bleibt: Erhalt, Neubau und Gassenvorbau zerlegen
+// mit DERSELBEN Regel und denselben Breiten - sonst findet der Erhalt die
+// eigenen Wege nicht wieder und jeder Sync baut sie neu.
+Pruefe(erhalt.Replace("\r\n","\n").Contains("InnereNetzkurse(_areaPreviewLayout.NetLine,piece,breit,schmal,\n                        _areaPreviewSettings.Ai,_areaPreviewSettings.Cw)")
+    &&Lies("Tools/ParkingLotNetDefinitions.cs").Replace("\r\n","\n").Contains("InnereNetzkurse(layout.NetLine, piece, wide, narrow,\n                             settings.Ai, settings.Cw)")
+    &&Lies("Tools/ParkingLotNetDefinitions.cs").Contains("InnereNetzkurse(null,piece,Entity.Null,Entity.Null,0,0)")
+    &&Lies("Tools/ParkingLotBauarbeiter.Gassenvorbau.cs").Contains("InnereNetzkurse(layout.NetLine, piece, breit, schmal,")
     &&Lies("Tools/ParkingLotNetCourse.cs").Contains("_erhalteneKursketten.ContainsKey((kind,index))"),
     "Bereits passende PLT-Innenwege werden ebenfalls erhalten, Vanilla-Prefabwechsel bleibt Neubau");
 Pruefe(Lies("Tools/ParkingLotEditAbriss.cs").Contains("if (_erhalteneNetzteile.Contains(teil))")

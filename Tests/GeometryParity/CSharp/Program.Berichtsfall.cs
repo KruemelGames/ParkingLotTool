@@ -17,7 +17,8 @@ using Unity.Mathematics;
  */
 internal static partial class Program
 {
-    private static int RechneBerichtNach(string pfad)
+    /** Umriss und alle Einstellungen eines Vorschau-Berichts. */
+    private static LayoutSettings BerichtEingabe(string pfad, out float2[] site)
     {
         using var doc = JsonDocument.Parse(File.ReadAllText(pfad));
         var input = doc.RootElement.GetProperty("Input");
@@ -34,10 +35,15 @@ internal static partial class Program
         settings.Single = B("Single", false);
         settings.NoHalf = B("NoHalf", false);
         if (alle.TryGetProperty("KantenVersatz", out var kv)) settings.KantenVersatz = kv.GetDouble();
-        var site = input.GetProperty("PolygonXZ").EnumerateArray()
+        site = input.GetProperty("PolygonXZ").EnumerateArray()
             .Select(p => new float2(p.GetProperty("X").GetSingle(),
                 p.GetProperty("Z").GetSingle())).ToArray();
+        return settings;
+    }
 
+    private static int RechneBerichtNach(string pfad)
+    {
+        var settings = BerichtEingabe(pfad, out var site);
         var layout = ParkingGeometry.Build(site, settings);
         var svgZiel = Environment.GetEnvironmentVariable("PLT_BERICHT_SVG");
         if (svgZiel != null) TeilenSvg(layout, site, svgZiel);

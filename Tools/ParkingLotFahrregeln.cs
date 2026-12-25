@@ -25,6 +25,8 @@ namespace ParkingLotTool.Tools
 
         // Namen sind Spielstandformat. Auch Unterprefabs nie umbenennen.
         internal static string Wegname(string quelle) => "PLT " + quelle;
+        /** Zwilling ohne Strassenanschluss am freien Ende (BUG-38, Suchmaske 0). */
+        internal static string Verschlussname(string quelle) => "PLT Closed " + quelle;
         internal static string Teilname(string netz, PrefabBase quelle)
             => netz + " :: " + quelle.GetType().Name + " (" + quelle.name + ")";
 

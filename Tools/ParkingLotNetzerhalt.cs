@@ -169,7 +169,8 @@ namespace ParkingLotTool.Tools
                 if (piece.Kind == "zoning") continue;
                 if (piece.Kind != "entrance" || !Zufahrtsarten.IstGasse(piece.Art))
                 {
-                    foreach (var kurs in InnereNetzkurse(piece,breit,schmal))
+                    foreach (var kurs in InnereNetzkurse(_areaPreviewLayout.NetLine,piece,breit,schmal,
+                        _areaPreviewSettings.Ai,_areaPreviewSettings.Cw))
                     {
                         if (kurs.Prefab != Entity.Null)
                             FindeNetzerhalt(i,piece,kurs.A,kurs.B,kurs.Prefab,Entity.Null,
@@ -198,8 +199,14 @@ namespace ParkingLotTool.Tools
             ParkingLotNetzRueckweg.Melde($"Netzerhalt: {_erhalteneKursketten.Count} unveraenderte Sollkurse, {_erhalteneNetzteile.Count} Kanten/Knoten bleiben stehen; Neubau nur bei Kurs-/Prefabwechsel oder unvollstaendigem Anschluss.");
         }
 
+        /*
+         * `netz` und die Belagbreiten braucht nur der Endverschluss der
+         * Innenwege (BUG-38). Ein geteiltes Stueck liefert zwei Kurse; der
+         * zweite heisst "<Art>-rest", damit Netzerhalt und Bauzettel beide
+         * getrennt fuehren.
+         */
         private IEnumerable<(string Kind,float2 A,float2 B,Entity Prefab)> InnereNetzkurse(
-            NetSegment p,Entity breit,Entity schmal)
+            NetSegment[] netz,NetSegment p,Entity breit,Entity schmal,double fahrbreite,double querbreite)
         {
             if (p.Kind == "entrance" && p.Art == Zufahrtsart.Fussweg)
             {
@@ -220,7 +227,14 @@ namespace ParkingLotTool.Tools
                 yield return ("entrance-ped-right",a-normal*offset,b-normal*offset,fuss);
                 yield return ("entrance-ped-left",a+normal*offset,b+normal*offset,fuss);
             }
-            else yield return (p.Kind,p.A,p.B,p.Kind == "cross" ? schmal : breit);
+            else
+            {
+                var offen = p.Kind == "cross" ? schmal : breit;
+                var teile = Endverschluss.Teile(netz,p,fahrbreite,querbreite);
+                for (int i = 0; i < teile.Count; i++)
+                    yield return (i == 0 ? p.Kind : p.Kind + "-rest",teile[i].A,teile[i].B,
+                        teile[i].Offen || offen == Entity.Null ? offen : Verschlossen(offen));
+            }
         }
 
         private int Stadtarme(Entity n)

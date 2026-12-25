@@ -184,11 +184,14 @@ namespace ParkingLotTool.Tools
                     yield return created - vorher;
                     continue;
                 }
-                var prefab = string.Equals(piece.Kind, "cross", StringComparison.Ordinal)
-                    ? narrow : wide;
-                if (CreateCourseDefinition(piece.Kind, i, piece.A, piece.B, prefab,
-                        ref heightData, heights, ref random))
-                    created++;
+                // Dieselbe Zerlegung wie Netzerhalt und Gassenvorbau: freie
+                // Enden ohne eigene Zoning-Strasse bekommen den verschlossenen
+                // Zwilling (BUG-38), notfalls in der Mitte geteilt.
+                foreach (var kurs in InnereNetzkurse(layout.NetLine, piece, wide, narrow,
+                             settings.Ai, settings.Cw))
+                    if (CreateCourseDefinition(kurs.Kind, i, kurs.A, kurs.B, kurs.Prefab,
+                            ref heightData, heights, ref random))
+                        created++;
                 yield return created - vorher;
             }
 
@@ -254,7 +257,7 @@ namespace ParkingLotTool.Tools
             ref Unity.Mathematics.Random random)
         {
             int created = 0;
-            foreach (var kurs in InnereNetzkurse(piece,Entity.Null,Entity.Null))
+            foreach (var kurs in InnereNetzkurse(null,piece,Entity.Null,Entity.Null,0,0))
                 if (CreateCourseDefinition(kurs.Kind,index,kurs.A,kurs.B,kurs.Prefab,
                     ref heightData,heights,ref random)) created++;
             return created;
