@@ -16,7 +16,8 @@ namespace ParkingLotTool
         /// <summary>Pfad der geladenen DLL, aus dem Mod-Asset. Siehe OnLoad.</summary>
         public static string AssetPath = string.Empty;
 
-        public static ILog log = LogManager.GetLogger($"{nameof(ParkingLotTool)}.{nameof(Mod)}").SetShowsErrorsInUI(false);
+        public static ILog log = ParkingLotLogdatei.HalteOffen(
+            LogManager.GetLogger($"{nameof(ParkingLotTool)}.{nameof(Mod)}").SetShowsErrorsInUI(false));
 
         /// <summary>Die Seite unter ESC -> Optionen -> Mods. Siehe Setting.cs.</summary>
         private Setting _setting;

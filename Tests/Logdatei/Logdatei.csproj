@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- BUG-41 mit dem ECHTEN CS2-Logger. Liegt CS2 woanders:
+       -p:ManagedPath=<...>\Cities2_Data\Managed -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net9.0</TargetFramework><LangVersion>latest</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ManagedPath Condition="'$(ManagedPath)' == ''">$(CSII_MANAGEDPATH)</ManagedPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="../../Tools/ParkingLotLogdatei.cs" Link="ParkingLotLogdatei.cs" />
+    <ProjectReference Include="UnityStub/UnityStub.csproj" />
+    <Reference Include="Colossal.Logging"><HintPath>$(ManagedPath)/Colossal.Logging.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>
