@@ -40,6 +40,9 @@ namespace ParkingLotTool.Tools
 
         public override int GetUpdateInterval(SystemUpdatePhase phase) => 16;
 
+        // Fest, weil ein automatischer Versatz auch die automatischen Versätze der Vanilla-Systeme verschiebt.
+        public override int GetUpdateOffset(SystemUpdatePhase phase) => 0;
+
         [Preserve]
         protected override void OnCreate()
         {
