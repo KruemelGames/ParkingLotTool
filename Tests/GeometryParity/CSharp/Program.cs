@@ -251,6 +251,7 @@ internal static partial class Program
         // Warum fehlt die Querstrasse - siehe Program.Querstrassen.cs.
         if (args.Length >= 1 && args[0] == "--gassenabstand") return RunGassenabstand();
         if (args.Length == 1 && args[0] == "--endverschluss") return RunEndverschluss();
+        if (args.Length == 1 && args[0] == "--hoehenmessung") return RunHoehenmessung();
         if (args.Length >= 1 && args[0] == "--randstrassen") return RunRandstrassen();
         if (args.Length >= 1 && args[0] == "--randstrassen-mutation") return RunRandstrassen(true);
         if (args.Length >= 1 && args[0] == "--zufahrtsschnitt") return RunZufahrtsschnitt();

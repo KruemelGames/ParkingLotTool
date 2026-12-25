@@ -69,15 +69,13 @@ namespace ParkingLotTool.Tools
             // Die Vorflaeche liegt AUSSERHALB des Polygons, also ausserhalb
             // des schon gemessenen Bereichs. Ohne diese Zeile fehlten ihre
             // Knoten in der Terrainpruefung.
-            foreach (var gruppe in new[] { gras, asphalt, einzelneVorflaechen, strassenbelag, fahrbahn })
+            // Ohne jede Flaeche misst der Umriss (BUG-46, siehe Hoehenmessung).
+            foreach (var ring in Hoehenmessung.Ringe(_points.ToArray(),
+                gras, asphalt, einzelneVorflaechen, strassenbelag, fahrbahn))
             {
-                if (gruppe == null) continue;
-                foreach (var ring in gruppe)
-                {
-                    MeasureAreaPreviewGroup(new[] {ring}, ref heightData,
-                        ref sampled, ref minimum, ref maximum);
-                    yield return 0;
-                }
+                MeasureAreaPreviewGroup(new[] {ring}, ref heightData,
+                    ref sampled, ref minimum, ref maximum);
+                yield return 0;
             }
 
             if (sampled == 0)
@@ -732,11 +730,6 @@ namespace ParkingLotTool.Tools
         }
 
         internal static int OpenNodeCount(float2[] polygon)
-        {
-            if (polygon == null) return 0;
-            var count = polygon.Length;
-            if (count > 1 && math.all(polygon[0] == polygon[count - 1])) count--;
-            return count;
-        }
+            => Hoehenmessung.OffeneKnoten(polygon);
     }
 }

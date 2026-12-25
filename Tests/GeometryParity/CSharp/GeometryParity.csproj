@@ -17,6 +17,7 @@
     <Compile Include="Program.BusStops.cs" />
     <Compile Include="Program.Klonnamen.cs" />
     <Compile Include="Program.Endverschluss.cs" />
+    <Compile Include="Program.Hoehenmessung.cs" />
     <Compile Include="Program.Formate.cs" />
     <Compile Include="Program.Migrationen.cs" />
     <Compile Include="Program.Statusmeldungen.cs" />
