@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.5 — December 25, 2026
+
+- Fix: error popups (NullReferenceException) while the game starts. They appeared when another program, for example Skyve, was reading PLT's log at the same moment (thanks Bobcat_Grrr_2021, Aeg1ss and Neyugndt).
+- Fix: building or editing a lot with both surfaces switched off no longer gets stuck (#34, thanks dabartos).
+- Fix: without perimeter roads, cars no longer use entrances you didn't place. Press "Repair" once on lots you already built (#32, thanks edi799).
+- Fix: a new lot can no longer turn into a free park with 0/0 spaces. The old test shortcut Shift+P that could cause this is gone (#31, thanks ProRafiLeader).
+- Change: checked against game version 1.7.
+- Known issue: a bridge directly over an alley entrance shows the surface on top of the bridge. This is a limit of the game and probably can't be fixed.
+
 ## 1.1.4 — November 6, 2026
 
 - Addition: a "Panel colors" setting. "Game theme" uses the accent color of the game's interface style instead of one color per column (thanks scunthorpe).
