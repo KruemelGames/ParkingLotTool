@@ -241,8 +241,8 @@ namespace ParkingLotTool.Tools
 
             ZeichneZoning(buffer, cursor.y, zoningflaechen, zoningVorschau,
                 zoningHover, zoningAuswahl, zoningSeite, zoningstrassen,
-                closed ? polygon : null, randzoningachsen, ZoningSperren,
-                out var verloren);
+                closed ? polygon : null, randzoning, randzoningachsen,
+                ZoningSperren, out var verloren);
             ZoningVerloren = verloren;
 
             /*

@@ -169,7 +169,8 @@ namespace ParkingLotTool.Tools
                  * Richtung zum naechsten Punkt des Umrisses.
                  */
                 var innenrichtung = InnenAusUmriss(
-                    (rz.A + rz.B) * 0.5f, richtung, _points);
+                    (rz.A + rz.B) * 0.5f, richtung, _points,
+                    _randzoning.Select(l => (l.A, l.B)).ToArray());
                 if (math.lengthsq(innenrichtung) < 1e-6f) continue;
                 var innenLinks =
                     richtung.x * innenrichtung.y

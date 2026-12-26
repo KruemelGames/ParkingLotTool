@@ -586,7 +586,8 @@ namespace ParkingLotTool.Tools
          * auch richtig.
          */
         private float2 InnenAusUmriss(float2 mitte, float2 richtung)
-            => InnenAusUmriss(mitte, richtung, _zoningSeitenUmriss);
+            => InnenAusUmriss(mitte, richtung, _zoningSeitenUmriss,
+                _zoningSeitenRandzoning?.Select(l => (l.A, l.B)).ToArray());
 
         /**
          * Dieselbe Regel mit einem uebergebenen Umriss.
@@ -596,9 +597,15 @@ namespace ParkingLotTool.Tools
          * zwei Fassungen derselben Frage waren genau der Fehler, der am
          * 2026-09-16 dazu fuehrte, dass die berichtigte Regel beim Bauen
          * griff und die Vorschau auf der alten stehenblieb.
+         *
+         * `linien` are the outline edges that edge zoning was chosen for.
+         * Pass them when asking about an edge-zoning road: on a narrow lot
+         * the opposite edge can be just as close as the chosen one, and
+         * the road would then zone inwards.
          */
         internal static float2 InnenAusUmriss(float2 mitte, float2 richtung,
-            IReadOnlyList<float2> punkte)
+            IReadOnlyList<float2> punkte,
+            IReadOnlyList<(float2 A, float2 B)> linien = null)
         {
             var umriss = punkte as float2[] ?? punkte?.ToArray();
             if (umriss == null || umriss.Length < 3) return float2.zero;
@@ -606,7 +613,9 @@ namespace ParkingLotTool.Tools
             if (laenge < 1e-6f) return float2.zero;
             var normale = new float2(-richtung.y, richtung.x) / laenge;
 
-            var rand = NaechsterRandpunkt(umriss, mitte);
+            var rand = linien != null && linien.Count > 0
+                ? NaechsterLinienpunkt(linien, mitte)
+                : NaechsterRandpunkt(umriss, mitte);
             var nachAussen = rand - mitte;
             var abstand = math.length(nachAussen);
             if (abstand > 0.5f)
@@ -634,6 +643,27 @@ namespace ParkingLotTool.Tools
             {
                 var a = ring[j];
                 var b = ring[i];
+                var d = b - a;
+                var quadrat = math.lengthsq(d);
+                var t = quadrat < 1e-9f ? 0f
+                    : math.saturate(math.dot(punkt - a, d) / quadrat);
+                var nah = a + d * t;
+                var abstand = math.distancesq(punkt, nah);
+                if (abstand >= bester) continue;
+                bester = abstand;
+                beste = nah;
+            }
+            return beste;
+        }
+
+        /** The nearest point on the outline edges chosen for edge zoning. */
+        private static float2 NaechsterLinienpunkt(
+            IReadOnlyList<(float2 A, float2 B)> linien, float2 punkt)
+        {
+            var beste = linien[0].A;
+            var bester = float.MaxValue;
+            foreach (var (a, b) in linien)
+            {
                 var d = b - a;
                 var quadrat = math.lengthsq(d);
                 var t = quadrat < 1e-9f ? 0f
