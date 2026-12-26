@@ -20,6 +20,7 @@ namespace ParkingLotTool.Tools
             IReadOnlyList<(float2 A, float2 B, bool LinksAn, bool RechtsAn)>
                 strassen,
             IReadOnlyList<float3> umriss,
+            IReadOnlyList<(float2 A, float2 B)> randzoninglinien,
             IReadOnlyList<(float2 A, float2 B)> randzoningstrassen,
             IReadOnlyList<float2[]> sperren,
             out int verloren)
@@ -474,7 +475,8 @@ namespace ParkingLotTool.Tools
                         for (var u = 0; u < umriss.Count; u++)
                             punkte[u] = new float2(umriss[u].x, umriss[u].z);
                         var innen = ParkingLotToolSystem.InnenAusUmriss(
-                            (rz.A + rz.B) * 0.5f, laengsRz, punkte);
+                            (rz.A + rz.B) * 0.5f, laengsRz, punkte,
+                            randzoninglinien);
                         if (math.lengthsq(innen) > 1e-6f)
                             aussenVorzeichen =
                                 math.dot(querRz, innen) >= 0f ? -1 : 1;
